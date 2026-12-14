@@ -7,8 +7,8 @@ android {
         applicationId "kr.dispatch.wxwidget"
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName "1.3"
+        versionCode 5
+        versionName "1.3.1"
     }
     // 개인 설치용 고정 서명키 → 새 버전을 설치해도 지우지 않고 바로 업데이트됨
     signingConfigs {
