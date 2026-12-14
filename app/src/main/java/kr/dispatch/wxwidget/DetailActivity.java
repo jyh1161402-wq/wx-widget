@@ -81,6 +81,13 @@ public class DetailActivity extends Activity {
         load();
     }
 
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        load(); // 위젯에서 다시 열면 최신으로
+    }
+
     private void load() {
         List<String> list = new ArrayList<>();
         for (String s : input.getText().toString().toUpperCase().split("[\\s,]+")) {
