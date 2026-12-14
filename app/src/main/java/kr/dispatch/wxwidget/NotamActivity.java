@@ -89,7 +89,7 @@ public class NotamActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
         TextView foot = new TextView(this);
-        foot.setText("범위: 인천 FIR(RKRR) + 국내 민간공항 · 자료: FAA NOTAM Search · 참고용");
+        foot.setText("범위: 국내 유효 NOTAM(인천 FIR, RKRR) · 출처: 국토교통부 항공정보통합관리(AIM) · 참고용");
         foot.setTextSize(11);
         foot.setAlpha(0.6f);
         root.addView(foot);
@@ -146,7 +146,7 @@ public class NotamActivity extends Activity {
                 r = Notam.update(app);
                 Notam.setError(app, null);
             } catch (Exception e) {
-                err = "갱신 실패 (" + e.getMessage() + ") · 저장된 목록 표시";
+                err = "갱신 실패 (" + e.getMessage() + ") · 저장된 목록 표시 · 출처: 국토교통부 AIM";
             }
             final Notam.Result fr = r;
             final String ferr = err;

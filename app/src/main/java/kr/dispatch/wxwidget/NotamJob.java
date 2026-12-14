@@ -9,7 +9,7 @@ import android.content.ComponentName;
 import android.content.Context;
 
 
-/** NOTAM 위젯 백그라운드 갱신 — 15분마다 (+ ↻ 누르면 즉시) */
+/** NOTAM 위젯 백그라운드 갱신 — 30분마다 (+ ↻ 누르면 즉시) */
 public class NotamJob extends JobService {
 
     static final int PERIODIC_ID = 7001;
@@ -20,7 +20,7 @@ public class NotamJob extends JobService {
         if (js == null || js.getPendingJob(PERIODIC_ID) != null) return;
         try {
             js.schedule(new JobInfo.Builder(PERIODIC_ID, new ComponentName(ctx, NotamJob.class))
-                .setPeriodic(15 * 60 * 1000L)
+                .setPeriodic(30 * 60 * 1000L)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPersisted(true)
                 .build());

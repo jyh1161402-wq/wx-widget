@@ -29,11 +29,10 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** NOTAM 조회·파싱·신규 감지·알림. 데이터: FAA NOTAM Search (국제 NOTAM 포함) */
+/** NOTAM 조회·파싱·신규 감지·알림. 출처: 국토교통부 항공정보통합관리(AIM) */
 final class Notam {
     private Notam() {}
 
-    static final String URL_SEARCH = "https://notams.aim.faa.gov/notamSearch/search";
     static final long NEW_WINDOW = 24L * 3600 * 1000;   // 처음 본 뒤 24시간 동안 '새 NOTAM' 표시
     static final String CHANNEL = "notam";
 
@@ -77,25 +76,85 @@ final class Notam {
 
     // ───────────── 조회 ─────────────
 
-    /** 범위 전체 조회: 한 번에 시도 → 안 되면 위치별로 */
+    // ───────────── 자료원: 국토교통부 항공정보통합관리(AIM) ─────────────
+    // 공식 Open API가 아니라 AIM 웹 화면(국내/외 유효 항공고시보)이 쓰는 검색 주소.
+    // 출처를 밝히고, 호출은 30분 간격으로 넉넉하게.
+
+    static final String AIM_URL = "https://aim.koca.go.kr/xNotam/searchValidNotam.do";
+    static final String AIM_PAGE = "https://aim.koca.go.kr/xNotam/index.do?type=search2&language=ko_KR";
+    static final String APP_UA = "WxWidget-Android/2.1 (personal use; +https://github.com/jyh1161402-wq/wx-widget)";
+    static final String SOURCE = "국토교통부 AIM";
+
+    /** 국내 유효 NOTAM 전체 (위치 지정 없이) → 결과가 없으면 위치별로 */
     static List<Item> fetchAll() throws IOException {
-        try {
-            List<Item> l = fetch(String.join(",", SCOPE));
-            if (l.size() > 0) return dedupe(l);
-        } catch (IOException ignored) {}
-        List<Item> all = new ArrayList<>();
+        List<Item> all = fetchAim("");
+        if (!all.isEmpty()) return dedupe(all);
+        List<Item> each = new ArrayList<>();
         IOException last = null;
         int ok = 0;
         for (String loc : SCOPE) {
             try {
-                all.addAll(fetch(loc));
+                each.addAll(fetchAim(loc));
                 ok++;
             } catch (IOException e) {
                 last = e;
             }
         }
         if (ok == 0 && last != null) throw last;
-        return dedupe(all);
+        return dedupe(each);
+    }
+
+    static List<Item> fetchAim(String location) throws IOException {
+        java.text.SimpleDateFormat d = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+        java.text.SimpleDateFormat t = new java.text.SimpleDateFormat("HHmm", java.util.Locale.US);
+        java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
+        d.setTimeZone(utc);
+        t.setTimeZone(utc);
+        java.util.Date from = new java.util.Date();
+        java.util.Date to = new java.util.Date(from.getTime() + 24L * 3600 * 1000); // 지금~24시간 안에 유효
+
+        String form = "sch_series=&search_type=V&sch_snow_series=&sch_select=&sch_inorout=D"
+                + "&sch_from_date=" + d.format(from) + "&sch_from_time=" + t.format(from)
+                + "&sch_to_date=" + d.format(to) + "&sch_to_time=" + t.format(to)
+                + "&sch_series=&sch_notam_no=&sch_elevation_min=&sch_elevation_max="
+                + "&sch_airport=" + location + "&sch_full_text=";
+
+        List<Item> out = new ArrayList<>();
+        try {
+            for (int page = 1; page <= 30; page++) {
+                JSONObject o = new JSONObject(post(AIM_URL + "?ibpage=" + page, form));
+                JSONArray a = o.optJSONArray("DATA");
+                if (a == null || a.length() == 0) break;
+                for (int i = 0; i < a.length(); i++) out.add(fromAim(a.getJSONObject(i)));
+                int total = o.optInt("Total", out.size());
+                if (out.size() >= total) break;
+            }
+        } catch (JSONException e) {
+            throw new IOException("응답 형식 오류");
+        }
+        return out;
+    }
+
+    /** AIM 한 줄 → Item. FULL_TEXT 앞의 AFTN 머리(GG RKZZNAXX …)는 떼고 (…) 안만 사용 */
+    static Item fromAim(JSONObject r) {
+        String full = r.optString("FULL_TEXT", "");
+        int open = full.indexOf('(');
+        int close = full.lastIndexOf(')');
+        String text = open >= 0 && close > open ? full.substring(open + 1, close) : full;
+        text = text.replace("\r", "").trim();
+        String loc = r.optString("LOCATION", "");
+        if (loc.isEmpty()) loc = r.optString("FIR", "RKRR");
+        Item it = parse(loc, r.optString("NOTAM_NO", ""), text);
+        String q = r.optString("QCODE", "");
+        if (q.length() == 5 && q.startsWith("Q")) {
+            it.qcode = q.substring(1);
+            it.tag = tag(it.qcode);
+        }
+        String e = r.optString("ECODE", "").trim();
+        if (!e.isEmpty()) it.e = e.replaceAll("\\s+", " ");
+        if (it.b.isEmpty()) it.b = r.optString("EFFECTIVESTART", "");
+        if (it.c.isEmpty()) it.c = r.optString("EFFECTIVEEND", "");
+        return it;
     }
 
     private static List<Item> dedupe(List<Item> in) {
@@ -111,43 +170,17 @@ final class Notam {
         return null;
     }
 
-    static List<Item> fetch(String icao) throws IOException {
-        List<Item> out = new ArrayList<>();
-        int offset = 0;
-        try {
-            for (int page = 0; page < 40; page++) {
-                String body = "searchType=0&designatorsForLocation=" + icao + "&offset=" + offset
-                        + "&notamsOnly=false&sortColumns=5+false&sortDirection=true";
-                JSONObject o = new JSONObject(post(URL_SEARCH, body));
-                JSONArray a = o.optJSONArray("notamList");
-                if (a == null || a.length() == 0) break;
-                for (int i = 0; i < a.length(); i++) {
-                    JSONObject n = a.getJSONObject(i);
-                    String text = n.optString("icaoMessage", "").trim();
-                    if (text.isEmpty()) text = n.optString("traditionalMessage", "").trim();
-                    String loc = n.optString("icaoId", "");
-                    if (loc.isEmpty()) loc = n.optString("facilityDesignator", icao.split(",")[0]);
-                    out.add(parse(loc, n.optString("notamNumber", ""), text));
-                }
-                int total = o.optInt("totalNotamCount", 0);
-                int end = o.optInt("endRecordCount", 0);
-                if (end <= offset || end >= total) break;
-                offset = end;
-            }
-        } catch (JSONException e) {
-            throw new IOException("응답 형식 오류");
-        }
-        return out;
-    }
-
     static String post(String url, String body) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10000);
         c.setReadTimeout(20000);
         c.setDoOutput(true);
         c.setRequestMethod("POST");
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android; WxWidget personal use)");
-        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+        c.setRequestProperty("User-Agent", APP_UA);
+        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+        c.setRequestProperty("Accept", "application/json, text/javascript, */*; q=0.01");
+        c.setRequestProperty("X-Requested-With", "XMLHttpRequest");
+        c.setRequestProperty("Referer", AIM_PAGE);
         try {
             try (OutputStream os = c.getOutputStream()) {
                 os.write(body.getBytes(StandardCharsets.UTF_8));
