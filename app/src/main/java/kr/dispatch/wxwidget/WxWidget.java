@@ -52,7 +52,10 @@ public class WxWidget extends AppWidgetProvider {
     /** 네트워크 호출 포함 — 반드시 백그라운드 스레드에서 호출 */
     static void refresh(Context ctx, int id) {
         String icao = Wx.icaoFor(ctx, id);
-        if (icao == null) return;
+        if (icao == null) {
+            renderUnconfigured(ctx, id);
+            return;
+        }
         Wx.Report r;
         try {
             r = Wx.fetch(icao);
@@ -66,6 +69,26 @@ public class WxWidget extends AppWidgetProvider {
             r.error = "갱신 실패 · 네트워크 확인";
         }
         render(ctx, id, r);
+    }
+
+    /** 공항이 아직 안 정해진 위젯: 누르면 설정창 */
+    static void renderUnconfigured(Context ctx, int id) {
+        RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget);
+        rv.setTextViewText(R.id.tv_icao, "----");
+        rv.setTextViewText(R.id.tv_cat, "");
+        rv.setTextViewText(R.id.tv_time, "");
+        rv.setTextViewText(R.id.tv_metar, "눌러서 공항 코드를 설정하세요");
+        rv.setTextViewText(R.id.tv_taf, "");
+        rv.setOnClickPendingIntent(R.id.root, configIntent(ctx, id));
+        AppWidgetManager.getInstance(ctx).updateAppWidget(id, rv);
+    }
+
+    static PendingIntent configIntent(Context ctx, int id) {
+        Intent cfg = new Intent(ctx, ConfigActivity.class)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(ctx, 500000 + id, cfg,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     static void render(Context ctx, int id, Wx.Report r) {

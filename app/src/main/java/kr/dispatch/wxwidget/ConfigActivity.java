@@ -90,7 +90,9 @@ public class ConfigActivity extends Activity {
                 NotamJob.runNow(app);
                 NotamWidget.render(app, AppWidgetManager.getInstance(app), id);
             } else {
-                new Thread(() -> WxWidget.refresh(app, id)).start();
+                sendBroadcast(new Intent(app, WxWidget.class)
+                        .setAction(WxWidget.ACTION_REFRESH)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id));
             }
             setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
             finish();

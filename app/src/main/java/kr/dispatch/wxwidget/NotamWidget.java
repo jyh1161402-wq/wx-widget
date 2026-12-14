@@ -52,7 +52,14 @@ public class NotamWidget extends AppWidgetProvider {
 
     static void render(Context ctx, AppWidgetManager mgr, int id) {
         String icao = Wx.icaoFor(ctx, id);
-        if (icao == null) return;
+        if (icao == null) {
+            RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_notam);
+            rv.setTextViewText(R.id.n_icao, "----");
+            rv.setTextViewText(R.id.n_time, "눌러서 공항 코드 설정");
+            rv.setOnClickPendingIntent(R.id.n_header, WxWidget.configIntent(ctx, id));
+            mgr.updateAppWidget(id, rv);
+            return;
+        }
         Notam.Result r = Notam.loadCached(ctx, icao);
         long now = System.currentTimeMillis();
         int fresh = 0;
