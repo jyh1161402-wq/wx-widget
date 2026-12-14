@@ -16,6 +16,8 @@
         <!-- 앱 아이콘으로 열면 나오는 상세 화면 -->
         <activity
             android:name=".DetailActivity"
+            android:taskAffinity="kr.dispatch.wxwidget.metar"
+            android:launchMode="singleTask"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -38,6 +40,8 @@
         <activity
             android:name=".NotamActivity"
             android:label="@string/notam_activity"
+            android:taskAffinity="kr.dispatch.wxwidget.notam"
+            android:launchMode="singleTask"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
