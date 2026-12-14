@@ -7,8 +7,8 @@ android {
         applicationId "kr.dispatch.wxwidget"
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName "1.3.3"
+        versionCode 8
+        versionName "2.0"
     }
     // 개인 설치용 고정 서명키 → 새 버전을 설치해도 지우지 않고 바로 업데이트됨
     signingConfigs {
@@ -18,6 +18,18 @@ android {
             storePassword "wxwidget"
             keyAlias "wx"
             keyPassword "wxwidget"
+        }
+    }
+    // 앱 2개: METAR TAF / RKRR NOTAM (설정·저장공간이 완전히 따로)
+    flavorDimensions "app"
+    productFlavors {
+        metar {
+            dimension "app"
+            applicationIdSuffix ".metar"
+        }
+        notam {
+            dimension "app"
+            applicationIdSuffix ".notam"
         }
     }
     buildTypes {

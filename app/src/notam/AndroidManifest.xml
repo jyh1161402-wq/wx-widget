@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RKRR NOTAM 앱: NOTAM 화면 + NOTAM 위젯 + 백그라운드 확인/알림 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Android 14+: 네트워크 조건이 있는 백그라운드 작업에 필수 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <activity
+            android:name="kr.dispatch.wxwidget.NotamActivity"
+            android:launchMode="singleTask"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name="kr.dispatch.wxwidget.NotamWidget"
+            android:exported="true"
+            android:label="@string/notam_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/notam_widget_info" />
+        </receiver>
+
+        <service
+            android:name="kr.dispatch.wxwidget.NotamListService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
+        <service
+            android:name="kr.dispatch.wxwidget.NotamJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+    </application>
+</manifest>

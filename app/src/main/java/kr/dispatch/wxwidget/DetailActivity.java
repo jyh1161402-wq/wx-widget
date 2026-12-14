@@ -98,8 +98,6 @@ public class DetailActivity extends Activity {
             return;
         }
         Wx.prefs(this).edit().putString("detail_list", String.join(" ", list)).apply();
-        // 맨 앞 공항을 홈 화면 위젯에 표시
-        Wx.setCurrent(this, list.get(0));
         final android.content.Context app = getApplicationContext();
         go.setEnabled(false);
         out.setText("불러오는 중…");
@@ -120,7 +118,9 @@ public class DetailActivity extends Activity {
                     r.error = "갱신 실패 (" + e.getMessage() + ")";
                 }
                 append(sb, r);
-                if (icao.equals(list.get(0))) {
+                // 맨 앞 공항을 홈 화면 위젯에 표시 — METAR가 있는 공항일 때만 (RKRR 같은 FIR은 제외)
+                if (icao.equals(list.get(0)) && !r.metar.isEmpty()) {
+                    Wx.setCurrent(app, icao);
                     final Wx.Report wr = r;
                     try { WxWidget.renderAll(app, wr); } catch (Exception ignored) {}
                 }

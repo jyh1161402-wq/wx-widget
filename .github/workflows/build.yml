@@ -1,5 +1,5 @@
-# 코드를 올리면 GitHub가 APK를 빌드해서 Releases에 올려 줌
-# 폰에서: 저장소 → Releases → 최신 WxWidget.apk 다운로드 → 설치
+# 코드를 올리면 GitHub가 앱 2개(METAR, NOTAM)를 빌드해서 Releases에 올려 줌
+# 폰에서: 저장소 → Releases → 최신 METAR.apk / NOTAM.apk 다운로드 → 설치
 name: Build APK
 
 on:
@@ -23,12 +23,13 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleMetarRelease assembleNotamRelease --no-daemon
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk WxWidget.apk
-          gh release create "build-${{ github.run_number }}" WxWidget.apk \
+          cp app/build/outputs/apk/metar/release/app-metar-release.apk METAR.apk
+          cp app/build/outputs/apk/notam/release/app-notam-release.apk NOTAM.apk
+          gh release create "build-${{ github.run_number }}" METAR.apk NOTAM.apk \
             --title "WxWidget #${{ github.run_number }}" \
-            --notes "METAR/TAF 위젯 APK. 폰에서 WxWidget.apk를 받아 설치하세요."
+            --notes "METAR.apk = METAR/TAF 앱, NOTAM.apk = RKRR NOTAM 앱. 둘 다 설치 가능."

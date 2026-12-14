@@ -1,74 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 공통 부분. 실제 화면·위젯은 src/metar, src/notam 매니페스트에 있음 (앱 2개로 빌드) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Android 14+: 네트워크 조건이 있는 백그라운드 작업에 필수 (없으면 NOTAM 위젯 추가 시 앱 중단) -->
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:label="@string/app_name"
+        android:label="@string/flavor_app_name"
         android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault"
-        android:allowBackup="true">
-
-        <!-- 앱 아이콘으로 열면 나오는 상세 화면 -->
-        <activity
-            android:name=".DetailActivity"
-            android:taskAffinity="kr.dispatch.wxwidget.metar"
-            android:launchMode="singleTask"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <receiver
-            android:name=".WxWidget"
-            android:exported="true"
-            android:label="@string/widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/wx_widget_info" />
-        </receiver>
-        <!-- NOTAM 전체 보기 (앱 서랍에 'NOTAM' 아이콘으로도 보임) -->
-        <activity
-            android:name=".NotamActivity"
-            android:label="@string/notam_activity"
-            android:taskAffinity="kr.dispatch.wxwidget.notam"
-            android:launchMode="singleTask"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <receiver
-            android:name=".NotamWidget"
-            android:exported="true"
-            android:label="@string/notam_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/notam_widget_info" />
-        </receiver>
-
-        <service
-            android:name=".NotamListService"
-            android:permission="android.permission.BIND_REMOTEVIEWS"
-            android:exported="false" />
-
-        <service
-            android:name=".NotamJob"
-            android:permission="android.permission.BIND_JOB_SERVICE"
-            android:exported="false" />
-    </application>
+        android:allowBackup="true" />
 </manifest>

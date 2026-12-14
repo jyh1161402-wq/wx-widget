@@ -1,6 +1,13 @@
 # METAR / TAF / NOTAM 안드로이드 위젯
 
-홈 화면에 공항 METAR·TAF와 NOTAM을 띄워 주는 위젯 앱입니다. 위젯은 두 종류예요.
+같은 코드에서 **앱 2개**가 빌드됩니다. 설정·저장공간이 완전히 따로라 서로 영향을 주지 않아요.
+
+| 앱 | 파일 | 내용 |
+|---|---|---|
+| METAR TAF (파란 아이콘) | METAR.apk | 조회 화면 + METAR/TAF 위젯 (기본 RKSI) |
+| RKRR NOTAM (주황 아이콘) | NOTAM.apk | NOTAM 화면 + NOTAM 위젯 (RKRR 전체 고정) + 새 NOTAM 알림 |
+
+v1.x(앱 1개짜리)를 쓰던 경우 그 앱은 지우고 두 앱을 새로 설치하세요.
 
 ## NOTAM 위젯
 
@@ -34,7 +41,7 @@
    - `.github` 폴더가 숨김이라 빠지기 쉬우니 꼭 같이 올렸는지 확인
 2. 저장소의 **Actions** 탭 → "Build APK" 가 자동으로 돎 (3~5분)
    - 안 돌면 Actions 탭 → Build APK → **Run workflow**
-3. 끝나면 저장소 **Releases** → 최신 항목의 **WxWidget.apk** 를 폰에서 다운로드
+3. 끝나면 저장소 **Releases** → 최신 항목의 **METAR.apk**, **NOTAM.apk** 를 폰에서 다운로드
 4. 설치 중 "출처를 알 수 없는 앱" 경고 → 브라우저(또는 파일 앱)에 설치 허용
 5. 홈 화면 빈 곳 길게 누르기 → **위젯** → "METAR TAF" 앱 → **METAR / TAF** 또는 **NOTAM** 위젯을 끌어다 놓기
 6. NOTAM 위젯을 처음 놓을 때 **알림 허용**을 눌러야 새 NOTAM 알림이 와요
