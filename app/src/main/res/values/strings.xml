@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">METAR TAF</string>
+    <string name="widget_name">METAR / TAF</string>
+    <string name="widget_desc">공항 METAR와 TAF를 홈 화면에 표시</string>
+    <string name="notam_widget_name">NOTAM</string>
+    <string name="notam_widget_desc">공항 NOTAM 목록 + 새 NOTAM 알림</string>
+    <string name="notam_activity">NOTAM</string>
+</resources>
