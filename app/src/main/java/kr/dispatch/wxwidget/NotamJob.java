@@ -8,8 +8,6 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /** NOTAM 위젯 백그라운드 갱신 — 15분마다 (+ ↻ 누르면 즉시) */
 public class NotamJob extends JobService {
@@ -20,19 +18,23 @@ public class NotamJob extends JobService {
     static void schedulePeriodic(Context ctx) {
         JobScheduler js = ctx.getSystemService(JobScheduler.class);
         if (js == null || js.getPendingJob(PERIODIC_ID) != null) return;
-        js.schedule(new JobInfo.Builder(PERIODIC_ID, new ComponentName(ctx, NotamJob.class))
+        try {
+            js.schedule(new JobInfo.Builder(PERIODIC_ID, new ComponentName(ctx, NotamJob.class))
                 .setPeriodic(15 * 60 * 1000L)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPersisted(true)
                 .build());
+        } catch (Exception ignored) {}
     }
 
     static void runNow(Context ctx) {
         JobScheduler js = ctx.getSystemService(JobScheduler.class);
         if (js == null) return;
-        js.schedule(new JobInfo.Builder(NOW_ID, new ComponentName(ctx, NotamJob.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .build());
+        try {
+            js.schedule(new JobInfo.Builder(NOW_ID, new ComponentName(ctx, NotamJob.class))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .build());
+        } catch (Exception ignored) {}
     }
 
     static void cancelAll(Context ctx) {
@@ -61,7 +63,7 @@ public class NotamJob extends JobService {
         return true; // 중간에 끊기면 다시 시도
     }
 
-    /** 모든 NOTAM 위젯을 공항별로 한 번씩만 조회해서 갱신 */
+    /** RKRR 전체를 한 번 조회해서 모든 NOTAM 위젯 갱신 */
     static void refreshAll(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, NotamWidget.class));
@@ -69,20 +71,17 @@ public class NotamJob extends JobService {
             cancelAll(ctx);
             return;
         }
-        Map<String, Boolean> done = new LinkedHashMap<>();
-        for (int id : ids) {
-            String icao = Wx.icaoFor(ctx, id);
-            if (icao == null || done.containsKey(icao)) continue;
-            try {
-                Notam.Result r = Notam.update(ctx, icao);
-                Notam.setError(ctx, icao, null);
-                Notam.notifyNew(ctx, icao, r.fresh);
-                done.put(icao, true);
-            } catch (Exception e) {
-                Notam.setError(ctx, icao, "갱신 실패 · 네트워크 확인");
-                done.put(icao, false);
-            }
+        try {
+            Notam.Result r = Notam.update(ctx);
+            Notam.setError(ctx, null);
+            Notam.notifyNew(ctx, r.fresh);
+        } catch (Exception e) {
+            Notam.setError(ctx, "갱신 실패 · 네트워크 확인");
         }
-        for (int id : ids) NotamWidget.render(ctx, mgr, id);
+        for (int id : ids) {
+            try {
+                NotamWidget.render(ctx, mgr, id);
+            } catch (Exception ignored) {}
+        }
     }
 }

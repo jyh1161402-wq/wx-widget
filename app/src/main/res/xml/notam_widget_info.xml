@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 범위 고정: 인천 FIR(RKRR) 전체 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="320dp"
+    android:minWidth="250dp"
     android:minHeight="180dp"
     android:minResizeWidth="180dp"
     android:minResizeHeight="110dp"
-    android:targetCellWidth="5"
+    android:targetCellWidth="4"
     android:targetCellHeight="3"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_notam"
-    android:configure="kr.dispatch.wxwidget.ConfigActivity"
-    android:widgetFeatures="reconfigurable"
+    android:previewLayout="@layout/widget_notam"
     android:description="@string/notam_widget_desc"
     android:widgetCategory="home_screen" />

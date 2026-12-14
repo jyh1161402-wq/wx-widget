@@ -36,8 +36,7 @@ public class NotamListService extends RemoteViewsService {
 
         private void load() {
             now = System.currentTimeMillis();
-            String icao = Wx.icaoFor(ctx, widgetId);
-            items = icao == null ? new ArrayList<>() : Notam.loadCached(ctx, icao).items;
+            items = Notam.loadCached(ctx).items;
         }
 
         @Override public int getCount() { return items.size(); }
@@ -49,14 +48,14 @@ public class NotamListService extends RemoteViewsService {
             Notam.Item it = items.get(pos);
             boolean isNew = it.isNew(now);
 
-            rv.setTextViewText(R.id.i_num, (isNew ? "NEW  " : "") + it.id);
+            rv.setTextViewText(R.id.i_num, (isNew ? "NEW " : "") + it.loc + " " + it.id);
             rv.setTextColor(R.id.i_num, isNew ? 0xFFFFC940 : 0xFFFFFFFF);
             String until = it.c.isEmpty() ? "" : "~" + Notam.shortTime(it.c);
             rv.setTextViewText(R.id.i_tag, it.tag + (it.tag.isEmpty() || until.isEmpty() ? "" : "  ") + until);
             rv.setTextViewText(R.id.i_e, it.e);
 
             Intent fill = new Intent()
-                    .putExtra(NotamActivity.EXTRA_ICAO, it.loc)
+                    .putExtra(NotamActivity.EXTRA_LOC, it.loc)
                     .putExtra(NotamActivity.EXTRA_ID, it.id);
             rv.setOnClickFillInIntent(R.id.i_root, fill);
             return rv;

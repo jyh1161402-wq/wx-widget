@@ -210,6 +210,19 @@ final class Wx {
         }
     }
 
+    /** METAR 위젯에 표시할 공항 (조회 화면에서 마지막으로 조회한 첫 공항) */
+    static String current(Context c) {
+        String s = prefs(c).getString("current", null);
+        if (s != null) return s;
+        String list = prefs(c).getString("detail_list", "RKSI");
+        String first = list.trim().split("\\s+")[0];
+        return validIcao(first) ? first : "RKSI";
+    }
+
+    static void setCurrent(Context c, String icao) {
+        prefs(c).edit().putString("current", icao).apply();
+    }
+
     static String icaoFor(Context c, int widgetId) {
         return prefs(c).getString("w_" + widgetId, null);
     }

@@ -3,76 +3,95 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
+    android:orientation="horizontal"
     android:background="@drawable/bg_widget"
-    android:padding="12dp">
+    android:paddingStart="12dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
 
+    <!-- 왼쪽: 원문 -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tv_icao"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="RKSI"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_cat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="● VFR"
+                android:textColor="#3DDC84"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_time"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:gravity="end"
+                android:maxLines="2"
+                android:text="--"
+                android:textColor="#8FA3B8"
+                android:textSize="9sp" />
+
+            <TextView
+                android:id="@+id/tv_refresh"
+                android:layout_width="34dp"
+                android:layout_height="32dp"
+                android:gravity="center"
+                android:text="↻"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/tv_icao"
-            android:layout_width="wrap_content"
+            android:id="@+id/tv_metar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="RKSI"
+            android:layout_marginTop="4dp"
+            android:fontFamily="monospace"
+            android:text="METAR 불러오는 중…"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textSize="11sp" />
 
         <TextView
-            android:id="@+id/tv_cat"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="● VFR"
-            android:textColor="#3DDC84"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tv_time"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:id="@+id/tv_taf"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:gravity="end"
-            android:maxLines="2"
-            android:text="--"
-            android:textColor="#8FA3B8"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:text=""
+            android:textColor="#B8CCE0"
             android:textSize="10sp" />
-
-        <TextView
-            android:id="@+id/tv_refresh"
-            android:layout_width="40dp"
-            android:layout_height="36dp"
-            android:gravity="center"
-            android:text="↻"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tv_metar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:fontFamily="monospace"
-        android:text="METAR 불러오는 중…"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp" />
-
-    <TextView
-        android:id="@+id/tv_taf"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="8dp"
-        android:ellipsize="end"
-        android:fontFamily="monospace"
-        android:text=""
-        android:textColor="#B8CCE0"
-        android:textSize="11sp" />
+    <!-- 오른쪽: 바람·활주로 시각화 -->
+    <ImageView
+        android:id="@+id/iv_viz"
+        android:layout_width="112dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="6dp"
+        android:scaleType="fitCenter" />
 </LinearLayout>

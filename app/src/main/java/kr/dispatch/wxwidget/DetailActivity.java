@@ -63,16 +63,15 @@ public class DetailActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
         TextView foot = new TextView(this);
-        foot.setText("자료: NOAA Aviation Weather Center · 참고용");
+        foot.setText("맨 앞 공항이 홈 화면 위젯에 표시돼요 · 자료: NOAA AWC · 참고용");
         foot.setTextSize(11);
         foot.setAlpha(0.6f);
         root.addView(foot);
 
         setContentView(root);
 
-        String fromWidget = getIntent().getStringExtra(EXTRA_ICAO);
         String saved = Wx.prefs(this).getString("detail_list", "RKSI RKSS");
-        input.setText(fromWidget != null ? fromWidget : saved);
+        input.setText(saved);
 
         go.setOnClickListener(v -> load());
         input.setOnEditorActionListener((v, id, e) -> {
@@ -91,10 +90,10 @@ public class DetailActivity extends Activity {
             out.setText("4자리 ICAO 코드를 입력하세요 (여러 개는 띄어쓰기)");
             return;
         }
-        if (getIntent().getStringExtra(EXTRA_ICAO) == null) {
-            Wx.prefs(this).edit().putString("detail_list", String.join(" ", list)).apply();
-        }
-        getIntent().removeExtra(EXTRA_ICAO);
+        Wx.prefs(this).edit().putString("detail_list", String.join(" ", list)).apply();
+        // 맨 앞 공항을 홈 화면 위젯에 표시
+        Wx.setCurrent(this, list.get(0));
+        final android.content.Context app = getApplicationContext();
         go.setEnabled(false);
         out.setText("불러오는 중…");
 
@@ -114,6 +113,10 @@ public class DetailActivity extends Activity {
                     r.error = "갱신 실패 (" + e.getMessage() + ")";
                 }
                 append(sb, r);
+                if (icao.equals(list.get(0))) {
+                    final Wx.Report wr = r;
+                    try { WxWidget.renderAll(app, wr); } catch (Exception ignored) {}
+                }
             }
             runOnUiThread(() -> {
                 out.setText(sb);

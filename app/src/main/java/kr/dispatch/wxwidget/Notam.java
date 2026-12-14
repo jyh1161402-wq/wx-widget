@@ -37,6 +37,11 @@ final class Notam {
     static final long NEW_WINDOW = 24L * 3600 * 1000;   // 처음 본 뒤 24시간 동안 '새 NOTAM' 표시
     static final String CHANNEL = "notam";
 
+    /** 범위: 인천 FIR(RKRR) + FIR 안의 민간 공항 */
+    static final String[] SCOPE = {"RKRR", "RKSI", "RKSS", "RKPC", "RKPK", "RKTU", "RKTN", "RKJJ",
+            "RKJB", "RKNY", "RKPU", "RKTH", "RKJY", "RKPS", "RKNW", "RKJK", "RKTL"};
+    static final String KEY = "FIR";
+
     static final class Item {
         String id = "";      // A1234/26
         String loc = "";
@@ -72,11 +77,45 @@ final class Notam {
 
     // ───────────── 조회 ─────────────
 
+    /** 범위 전체 조회: 한 번에 시도 → 안 되면 위치별로 */
+    static List<Item> fetchAll() throws IOException {
+        try {
+            List<Item> l = fetch(String.join(",", SCOPE));
+            if (l.size() > 0) return dedupe(l);
+        } catch (IOException ignored) {}
+        List<Item> all = new ArrayList<>();
+        IOException last = null;
+        int ok = 0;
+        for (String loc : SCOPE) {
+            try {
+                all.addAll(fetch(loc));
+                ok++;
+            } catch (IOException e) {
+                last = e;
+            }
+        }
+        if (ok == 0 && last != null) throw last;
+        return dedupe(all);
+    }
+
+    private static List<Item> dedupe(List<Item> in) {
+        Map<String, Item> m = new java.util.LinkedHashMap<>();
+        for (Item it : in) m.put(it.loc + ":" + it.id, it);
+        return new ArrayList<>(m.values());
+    }
+
+    static Item find(Context ctx, String loc, String id) {
+        for (Item it : loadCached(ctx).items) {
+            if (it.id.equals(id) && (loc == null || loc.equals(it.loc))) return it;
+        }
+        return null;
+    }
+
     static List<Item> fetch(String icao) throws IOException {
         List<Item> out = new ArrayList<>();
         int offset = 0;
         try {
-            for (int page = 0; page < 15; page++) {
+            for (int page = 0; page < 40; page++) {
                 String body = "searchType=0&designatorsForLocation=" + icao + "&offset=" + offset
                         + "&notamsOnly=false&sortColumns=5+false&sortDirection=true";
                 JSONObject o = new JSONObject(post(URL_SEARCH, body));
@@ -86,7 +125,8 @@ final class Notam {
                     JSONObject n = a.getJSONObject(i);
                     String text = n.optString("icaoMessage", "").trim();
                     if (text.isEmpty()) text = n.optString("traditionalMessage", "").trim();
-                    String loc = n.optString("icaoId", n.optString("facilityDesignator", icao));
+                    String loc = n.optString("icaoId", "");
+                    if (loc.isEmpty()) loc = n.optString("facilityDesignator", icao.split(",")[0]);
                     out.add(parse(loc, n.optString("notamNumber", ""), text));
                 }
                 int total = o.optInt("totalNotamCount", 0);
@@ -190,8 +230,9 @@ final class Notam {
     // ───────────── 상태(캐시 + 처음 본 시각) ─────────────
 
     /** 조회 후 신규 감지·저장. 네트워크 호출 — 백그라운드에서. */
-    static Result update(Context ctx, String icao) throws IOException {
-        List<Item> items = fetch(icao);
+    static Result update(Context ctx) throws IOException {
+        final String icao = KEY;
+        List<Item> items = fetchAll();
         long now = System.currentTimeMillis();
         JSONObject seen = loadSeen(ctx, icao);
         boolean baseline = seen.length() == 0;
@@ -253,7 +294,8 @@ final class Notam {
         }
     }
 
-    static Result loadCached(Context ctx, String icao) {
+    static Result loadCached(Context ctx) {
+        final String icao = KEY;
         Result r = new Result();
         String s = Wx.prefs(ctx).getString("n_" + icao, null);
         if (s == null) return r;
@@ -274,17 +316,18 @@ final class Notam {
         }
     }
 
-    static void setError(Context ctx, String icao, String err) {
-        Wx.prefs(ctx).edit().putString("nerr_" + icao, err).apply();
+    static void setError(Context ctx, String err) {
+        Wx.prefs(ctx).edit().putString("nerr_" + KEY, err).apply();
     }
 
-    static String error(Context ctx, String icao) {
-        return Wx.prefs(ctx).getString("nerr_" + icao, null);
+    static String error(Context ctx) {
+        return Wx.prefs(ctx).getString("nerr_" + KEY, null);
     }
 
     // ───────────── 알림 ─────────────
 
-    static void notifyNew(Context ctx, String icao, List<Item> fresh) {
+    static void notifyNew(Context ctx, List<Item> fresh) {
+        final String icao = "RKRR";
         if (fresh.isEmpty()) return;
         if (Build.VERSION.SDK_INT >= 33
                 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -298,14 +341,13 @@ final class Notam {
         StringBuilder big = new StringBuilder();
         for (int i = 0; i < Math.min(5, fresh.size()); i++) {
             Item it = fresh.get(i);
-            big.append(it.id).append(it.tag.isEmpty() ? "" : " [" + it.tag + "]")
+            big.append(it.loc).append(" ").append(it.id).append(it.tag.isEmpty() ? "" : " [" + it.tag + "]")
                     .append("\n").append(it.e).append("\n\n");
         }
         if (fresh.size() > 5) big.append("외 ").append(fresh.size() - 5).append("건");
 
         Item first = fresh.get(0);
         Intent open = new Intent(ctx, NotamActivity.class)
-                .putExtra(NotamActivity.EXTRA_ICAO, icao)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(ctx, icao.hashCode(), open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -313,7 +355,7 @@ final class Notam {
         Notification n = new Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_notam)
                 .setContentTitle(icao + " 새 NOTAM " + fresh.size() + "건")
-                .setContentText(first.id + " " + (first.tag.isEmpty() ? first.e : first.tag))
+                .setContentText(first.loc + " " + first.id + " " + (first.tag.isEmpty() ? first.e : first.tag))
                 .setStyle(new Notification.BigTextStyle().bigText(big.toString().trim()))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
